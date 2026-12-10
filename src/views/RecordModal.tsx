@@ -116,7 +116,7 @@ export function RecordModal({ accounts, categories, templates, projects, initial
   });
   const [toAccountId, setToAccountId] = useState(() => {
     if (initialRecord?.toAccountId) return initialRecord.toAccountId;
-    return accounts.length > 1 ? accounts[1].id : accounts[0]?.id || '';
+    return ''; // 目的帳戶先不選，等使用者自己點
   });
   const [mainCategory, setMainCategory] = useState<string | null>(() => initialCatParsed.main);
   const [subCategory, setSubCategory] = useState<string | null>(() => initialCatParsed.sub);
@@ -1002,6 +1002,10 @@ ${categoriesString}
         else if (tab === 'transfer') resolvedType = 'transfer';
       }
 
+      if (resolvedType === 'transfer' && !toAccountId) {
+        alert('⚠️ 請先選擇「2. 目的帳戶（錢往哪裡去）」');
+        return;
+      }
       if (resolvedType === 'transfer' && selectedAccountId && toAccountId && selectedAccountId === toAccountId) {
         alert('⚠️ 轉出與轉入不可為同一個帳戶，請選擇不同帳戶！');
         return;
