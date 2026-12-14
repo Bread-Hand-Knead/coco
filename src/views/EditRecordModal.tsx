@@ -1714,6 +1714,18 @@ export function EditRecordModal({ record, records = [], accounts, projects, cate
 
             {edited.type === 'transfer' && (
               <>
+                {/* 轉出、轉入選反了：按一下對調 */}
+                <div className="flex justify-center -my-2">
+                  <button
+                    type="button"
+                    onClick={() => setEdited({ ...edited, accountId: edited.toAccountId || edited.accountId, toAccountId: edited.accountId })}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-white border-2 border-[#FFD54F] rounded-full text-sm font-black text-[#5D4037] shadow-sm active:scale-95 transition-transform"
+                    style={getFontFamily()}
+                    title="轉出、轉入對調"
+                  >
+                    ⇅ 對調
+                  </button>
+                </div>
                 <div className="space-y-2">
                   <label className="text-xs font-black text-stone-500 uppercase tracking-widest px-1" style={getFontFamily()}>轉入帳戶</label>
                   <select 
