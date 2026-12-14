@@ -306,6 +306,8 @@ export function InvestmentSection({
   // states for dividend operation
   const [dividendingStock, setDividendingStock] = useState<Stock | null>(null);
   const [dividendAmount, setDividendAmount] = useState('');
+  const [dividendPerUnit, setDividendPerUnit] = useState('');
+  const [dividendShares, setDividendShares] = useState('');
   const [dividendDate, setDividendDate] = useState(() => {
     const today = new Date();
     return today.toISOString().split('T')[0];
@@ -928,6 +930,8 @@ export function InvestmentSection({
   const handleOpenDividend = (stock: Stock) => {
     setDividendingStock(stock);
     setDividendAmount('');
+    setDividendPerUnit('');
+    setDividendShares(stock.shares ? String(stock.shares) : '');
     setDividendDate(new Date().toISOString().split('T')[0]);
     setDividendTime(''); // 時間先不填：補記以前的股利常常只看得到日期
     setDividendAccount(stock.linkedAccount);
@@ -944,9 +948,14 @@ export function InvestmentSection({
 
     const cleanTime = dividendTime ? (formatTime24(dividendTime) || undefined) : undefined; // 沒填就不記時間
 
+    const perUnit = parseFloat(dividendPerUnit) || 0;
+    const shares = parseFloat(dividendShares) || 0;
+
     // Add transaction (income)
     onAddRecord({
       amount: divAmt,
+      ...(perUnit > 0 ? { dividendPerUnit: perUnit } : {}),
+      ...(perUnit > 0 && shares > 0 ? { dividendShares: shares } : {}),
       category: '投資收入',
       note: `[股利] ${dividendingStock.code} 股利入帳${dividendNotes.trim() ? ' (' + dividendNotes.trim() + ')' : ''}`,
       date: dividendDate,
@@ -2146,6 +2155,61 @@ export function InvestmentSection({
                 持股對象：<span className="font-black text-[#E91E63]">{dividendingStock.code}</span>
               </p>
 
+              {/* 每單位配息 × 股數 = 應收；可以不填，填了會幫忙對帳 */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-stone-500 px-1">每單位配息（可不填）</label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    value={dividendPerUnit}
+                    onChange={e => setDividendPerUnit(e.target.value)}
+                    className="w-full p-4 bg-white border-2 border-stone-50 rounded-2xl font-black text-sm text-[#5D4037] outline-none shadow-sm focus:border-[#FFD54F]"
+                    placeholder="例如: 0.42"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-stone-500 px-1">持有股數</label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={dividendShares}
+                    onChange={e => setDividendShares(e.target.value)}
+                    className="w-full p-4 bg-white border-2 border-stone-50 rounded-2xl font-black text-sm text-[#5D4037] outline-none shadow-sm focus:border-[#FFD54F]"
+                    placeholder="例如: 1433"
+                  />
+                </div>
+              </div>
+              {(() => {
+                const pu = parseFloat(dividendPerUnit) || 0;
+                const sh = parseFloat(dividendShares) || 0;
+                if (!(pu > 0 && sh > 0)) return null;
+                const expected = Math.floor(pu * sh + 1e-9);
+                const actual = parseFloat(dividendAmount) || 0;
+                const diff = actual > 0 ? expected - actual : 0;
+                return (
+                  <div className="bg-white rounded-2xl p-3 text-sm font-bold text-[#5D4037] space-y-1 border border-stone-100">
+                    <div className="flex justify-between gap-2">
+                      <span>應收 {pu} × {sh.toLocaleString()} 股</span>
+                      <span className="font-black">${expected.toLocaleString()}</span>
+                    </div>
+                    {actual <= 0 ? (
+                      <button type="button" onClick={() => setDividendAmount(String(expected))} className="text-xs font-black text-amber-800 underline">
+                        把 ${expected.toLocaleString()} 填進實收金額
+                      </button>
+                    ) : diff === 0 ? (
+                      <p className="text-xs font-black text-emerald-600">✓ 和實收金額一樣</p>
+                    ) : (
+                      <p className={`text-xs font-black ${diff > 0 ? 'text-amber-700' : 'text-rose-600'}`}>
+                        {diff > 0
+                          ? `實收少了 $${diff.toLocaleString()}，可能是匯費或二代健保補充保費`
+                          : `實收比應收多 $${Math.abs(diff).toLocaleString()}，請確認股數或每單位配息`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="space-y-1">
                 <label className="text-xs font-black text-stone-500 px-1">實收股利金額 (元)</label>
                 <input 
@@ -2520,6 +2584,11 @@ export function InvestmentSection({
                           >
                             <div className="flex flex-col gap-1 min-w-0 flex-1">
                               <span className="text-sm font-black text-[#5D4037] leading-snug break-words whitespace-normal">{r.note}</span>
+                              {r.dividendPerUnit ? (
+                                <span className="text-xs font-bold text-emerald-700">
+                                  每單位 {r.dividendPerUnit}{r.dividendShares ? ` × ${r.dividendShares.toLocaleString()} 股` : ''}
+                                </span>
+                              ) : null}
                               <div className="flex items-center gap-2 text-xs text-stone-600 font-bold flex-wrap sm:flex-nowrap min-w-0">
                                 <span className="shrink-0">{r.date.replace(/-/g, '/')}</span>
                                 {r.time && (
