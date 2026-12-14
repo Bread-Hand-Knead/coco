@@ -942,10 +942,6 @@ export function InvestmentSection({
       alert('請輸入有效的股利金額！');
       return;
     }
-    if (!dividendAccount) {
-      alert('請選擇匯入銀行帳戶！');
-      return;
-    }
 
     const cleanTime = formatTime24(dividendTime) || `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
 
@@ -958,7 +954,9 @@ export function InvestmentSection({
       time: cleanTime,
       postingDate: dividendDate,
       type: 'income',
-      accountId: dividendAccount
+      // 只記在股票頁，不加進帳戶餘額（股票和帳戶分開記）；帳戶只用來看是哪個券商
+      accountId: dividendAccount || dividendingStock.linkedAccount || '',
+      stockOnly: true,
     });
 
     setDividendingStock(null);
@@ -2161,7 +2159,7 @@ export function InvestmentSection({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-black text-stone-500 px-1">匯入銀行帳戶 / 點數戶</label>
+                <label className="text-xs font-black text-stone-500 px-1">匯入哪個帳戶（只是備註，不會加進帳戶餘額）</label>
                 <GroupedAccountDropdown
                   accounts={accounts}
                   value={dividendAccount}

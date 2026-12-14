@@ -178,6 +178,8 @@ export default function App() {
   });
 
   const activeRecords = useMemo(() => (Array.isArray(records) ? records : []).filter(r => !r.isDeleted), [records]);
+  // 帳戶用的明細：不含「只記在股票頁」的股利（股票和帳戶分開記）
+  const accountRecords = useMemo(() => (Array.isArray(records) ? records : []).filter(r => !r.stockOnly), [records]);
 
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo: () => void } | null>(null);
   const undoToastTimerRef = useRef<any>(null);
@@ -1066,7 +1068,7 @@ export default function App() {
     const endOfWeekStr = formatLocalDate(endOfWeek);
 
     // Filter records based on currency mode
-    const filteredByCurrency = records.filter(r => {
+    const filteredByCurrency = accountRecords.filter(r => {
       if (r.isDeleted || r.isMergedChild || r.parentId || r.parentTransactionId || r.isChildTransaction) return false;
       const cur = r.currency || 'TWD';
       // If currencyMode is null or TWD, show TWD. If FOREIGN, show non-TWD
@@ -1101,7 +1103,7 @@ export default function App() {
         income: yearly.filter(r => r.type === 'income').reduce((s, r) => s + Math.abs(r.amount), 0),
       }
     };
-  }, [records, selectedDate, currencyMode]);
+  }, [accountRecords, selectedDate, currencyMode]);
 
   useEffect(() => {
     if (!user) {
@@ -2409,7 +2411,7 @@ export default function App() {
                   setCurrentView('history');
                 }}
                 monthlyBudget={monthlyBudget}
-                records={records}
+                records={accountRecords}
                 accounts={accounts}
                 categories={categories}
                 projects={projects}
@@ -2433,7 +2435,8 @@ export default function App() {
                 balances={accountBalances}
                 currencyMode={currencyMode}
                 onCurrencyModeChange={setCurrencyMode}
-                records={records}
+                records={accountRecords}
+                allRecords={records}
                 stocks={stocks}
                 onSaveStock={handleSaveStock}
                 onDeleteStock={handleDeleteStock}
@@ -2448,7 +2451,7 @@ export default function App() {
             {currentView === 'accountDetail' && selectedAccountForDetail && (
               <AccountDetailView 
                 account={(Array.isArray(accounts) ? accounts : []).find(a => a.id === selectedAccountForDetail.id) || selectedAccountForDetail}
-                records={records}
+                records={accountRecords}
                 selectedDate={selectedDate}
                 onBack={() => {
                   setSelectedAccountForDetail(null);
@@ -2471,7 +2474,7 @@ export default function App() {
             )}
             {currentView === 'history' && (
               <HistoryView 
-                records={records}
+                records={accountRecords}
                 accounts={accounts} 
                 categories={categories}
                 projects={projects}
@@ -2489,7 +2492,7 @@ export default function App() {
                 fixedRecords={fixedRecords} 
                 accounts={accounts}
                 categories={categories}
-                records={records}
+                records={accountRecords}
                 onBack={() => setCurrentView('home')}
                 onSave={async (fr) => {
                   if (user) {
@@ -2515,7 +2518,7 @@ export default function App() {
               selectedProjectId ? (
                 <ProjectDetailView 
                   project={(Array.isArray(projects) ? projects : []).find(p => p.id === selectedProjectId)!}
-                  records={records}
+                  records={accountRecords}
                   accounts={accounts}
                   categories={categories}
                   projects={projects}
@@ -2528,7 +2531,7 @@ export default function App() {
               ) : (
                 <ProjectsView 
                   projects={projects}
-                  records={records}
+                  records={accountRecords}
                   onProjectClick={(id) => setSelectedProjectId(id)}
                   onEditProject={(p) => {
                     setEditingProject(p);
@@ -2545,7 +2548,7 @@ export default function App() {
                 syncBudgetToCloud={syncBudgetToCloud}
                 categories={categories}
                 onUpdateCategories={handleUpdateCategories}
-                records={records}
+                records={accountRecords}
                 selectedDate={selectedDate}
                 onDateChange={setSelectedDate}
                 currencyMode={currencyMode}
@@ -2556,7 +2559,7 @@ export default function App() {
             {currentView === 'categoryManage' && <CategoryManagePage categories={categories} onSave={handleUpdateCategories} onBack={() => setCurrentView('categories')} onMoveSubCategory={handleMoveSubCategory} />}
             {currentView === 'prepayments' && (
               <PrepaymentsView 
-                records={activeRecords}
+                records={activeRecords.filter(r => !r.stockOnly)}
                 accounts={accounts}
                 projects={projects}
                 categories={categories}
@@ -2568,7 +2571,7 @@ export default function App() {
             )}
             {currentView === 'installments' && (
               <InstallmentManagementPage 
-                records={records} 
+                records={accountRecords} 
                 accounts={accounts}
                 onDeleteGroup={(groupId) => setRecords(prev => prev.filter(r => r.installmentGroupId !== groupId))}
                 onEarlySettlement={(groupId, remainingAmount, firstRecord) => {
@@ -2617,7 +2620,7 @@ export default function App() {
             )}
             {currentView === 'search' && (
               <SearchView 
-                records={records}
+                records={accountRecords}
                 accounts={accounts}
                 categories={categories}
                 projects={projects}
@@ -2630,7 +2633,7 @@ export default function App() {
             )}
             {currentView === 'calendar' && (
               <CalendarView 
-                records={records} 
+                records={accountRecords} 
                 accounts={accounts}
                 categories={categories}
                 onBack={() => setCurrentView('home')}
@@ -2638,7 +2641,7 @@ export default function App() {
             )}
             {currentView === 'reports' && (
               <ReportsView 
-                records={records} 
+                records={accountRecords} 
                 projects={projects}
                 categories={categories}
                 accounts={accounts}
@@ -2750,7 +2753,7 @@ export default function App() {
                 if (!keepOpen) setDuplicatingRecord(null);
               }}
               selectedDate={selectedDate}
-              records={records}
+              records={accountRecords}
               onOpenAiSplit={(modeTab, items, date, time, note) => { 
                 setAiSplitInitialTab(modeTab); 
                 setAiSplitPresetData(items && items.length > 0 ? { items, date, time, note } : null);
@@ -2790,7 +2793,7 @@ export default function App() {
             <AccountEditModal 
               account={editingAccount}
               accounts={accounts}
-              records={records}
+              records={accountRecords}
               onClose={() => {
                 setIsAccountEditModalOpen(false);
                 setEditingAccount(null);
@@ -2814,7 +2817,7 @@ export default function App() {
               isOpen={!!rateModalAccount}
               onClose={() => setRateModalAccount(null)}
               onSaveAccount={handleSaveAccount}
-              records={records}
+              records={accountRecords}
             />
           )}
         </AnimatePresence>
