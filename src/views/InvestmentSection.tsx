@@ -460,6 +460,7 @@ export function InvestmentSection({
   const [dividendDetailTarget, setDividendDetailTarget] = useState<{ type: 'stock' | 'bank'; name: string } | null>(null);
   const [selectedDividendYear, setSelectedDividendYear] = useState<string>('all');
   const [stockDetailFilter, setStockDetailFilter] = useState<'all' | 'buy' | 'dividend'>('all');
+  const [showHiddenStockRecords, setShowHiddenStockRecords] = useState(false);
 
   const dividendYears = useMemo(() => {
     const yearsSet = new Set<string>();
@@ -1192,6 +1193,7 @@ export function InvestmentSection({
                   // 只認 app 記的買入：有 [買入]/[加購] 標記或選了股票（stockId）。
                   // 備註剛好提到代號的（如「要投資006208的」「買00878剩的錢」）不算，就算記在證券帳戶也一樣。
                   if (!isBuyTag && !hasStockId) return false;
+                  if (r.hiddenFromStock) return false; // 已從股票明細移除
 
                   // 1. 標的比對 (比對純數字代碼 006208、中文名稱與原字串)
                   const matchesStock = 
@@ -2434,6 +2436,20 @@ export function InvestmentSection({
                       }
 
                       // 依日期降冪排序 (最新的排在最上方)
+                      // 「從股票明細移除」的紀錄：股票這邊不顯示，帳戶裡照常保留
+                      const hiddenList = rawTradeList.filter(r => r.hiddenFromStock);
+                      rawTradeList = showHiddenStockRecords ? rawTradeList : rawTradeList.filter(r => !r.hiddenFromStock);
+                      const hiddenNotice = hiddenList.length > 0 ? (
+                        <button
+                          key="hidden-notice"
+                          type="button"
+                          onClick={() => setShowHiddenStockRecords(v => !v)}
+                          className="w-full text-xs font-bold text-stone-500 py-2 rounded-xl border border-dashed border-stone-300 bg-white/50"
+                        >
+                          {showHiddenStockRecords ? '隱藏已移除的紀錄' : `已從股票明細移除 ${hiddenList.length} 筆（帳戶裡還在）・顯示`}
+                        </button>
+                      ) : null;
+
                       const allSortedList = [...rawTradeList].sort((a, b) => {
                         const dateDiff = (b.date || '').localeCompare(a.date || '');
                         if (dateDiff !== 0) return dateDiff;
@@ -2455,13 +2471,16 @@ export function InvestmentSection({
 
                       if (sortedList.length === 0) {
                         return (
-                          <div className="flex flex-col items-center justify-center py-10 bg-white/50 rounded-2xl border border-dashed border-stone-200">
-                            <p className="text-stone-400 text-xs font-bold">尚無相關紀錄</p>
-                          </div>
+                          <>
+                            <div className="flex flex-col items-center justify-center py-10 bg-white/50 rounded-2xl border border-dashed border-stone-200">
+                              <p className="text-stone-400 text-xs font-bold">尚無相關紀錄</p>
+                            </div>
+                            {hiddenNotice}
+                          </>
                         );
                       }
 
-                      return sortedList.map(r => {
+                      return [...sortedList.map(r => {
                         const acc = (Array.isArray(accounts) ? accounts : []).find(a => a.id === r.accountId);
                         const isIncome = r.type === 'income';
                         const isBuyTransaction = r.type === 'expense' || (r.note && (r.note.includes('[買入]') || r.note.includes('買入')));
@@ -2476,7 +2495,7 @@ export function InvestmentSection({
                                 setEditingRecord(r);
                               }
                             }}
-                            className="bg-white p-3.5 md:p-4 rounded-2xl border border-stone-100 flex items-center justify-between shadow-xs cursor-pointer hover:border-[#FFD54F]/50 hover:shadow-md transition-all active:scale-[0.99] gap-3 min-w-0 group"
+                            className={`bg-white p-3.5 md:p-4 rounded-2xl border border-stone-100 flex items-center justify-between shadow-xs cursor-pointer hover:border-[#FFD54F]/50 hover:shadow-md transition-all active:scale-[0.99] gap-3 min-w-0 group ${r.hiddenFromStock ? 'opacity-50' : ''}`}
                           >
                             <div className="flex flex-col gap-1 min-w-0 flex-1">
                               <span className="text-sm font-black text-[#5D4037] leading-snug break-words whitespace-normal">{r.note}</span>
@@ -2513,10 +2532,28 @@ export function InvestmentSection({
                                 <Pencil size={13} />
                                 <span className="hidden sm:inline">編輯</span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (r.hiddenFromStock) {
+                                    const { hiddenFromStock: _h, ...rest } = r;
+                                    onUpdateRecord(r, rest as Transaction);
+                                    return;
+                                  }
+                                  if (window.confirm('只從股票明細拿掉這筆，帳戶裡的紀錄和餘額都不會變。確定嗎？')) {
+                                    onUpdateRecord(r, { ...r, hiddenFromStock: true });
+                                  }
+                                }}
+                                className="p-1.5 text-stone-400 hover:text-rose-500 hover:bg-stone-100 rounded-lg transition-colors text-xs font-bold"
+                                title={r.hiddenFromStock ? '放回股票明細' : '從股票明細移除（帳戶不變）'}
+                              >
+                                {r.hiddenFromStock ? '放回' : '移除'}
+                              </button>
                             </div>
                           </div>
                         );
-                      });
+                      }), hiddenNotice];
                     })()}
                   </div>
                 </div>
