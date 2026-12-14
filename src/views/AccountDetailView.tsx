@@ -1,6 +1,6 @@
 import { auth, db } from '../lib/firebase';
 import { getCategoryIcon, getFontFamily } from '../lib/financeUtils';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowUpDown,
@@ -1448,12 +1448,35 @@ export function AccountDetailView({ account, records, selectedDate, onBack, onEd
     );
   };
 
+  // 清單最下面的月份箭頭：換月份後回到最上面
+  const pageTopRef = useRef<HTMLDivElement>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
+  const changeMonthFromBottom = (delta: number) => {
+    changeMonth(delta);
+    requestAnimationFrame(() => {
+      if (listScrollRef.current) listScrollRef.current.scrollTop = 0;
+      pageTopRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  };
+  const bottomMonthSwitcher = (
+    <div className="flex items-center justify-center gap-4 bg-white/60 py-2 rounded-2xl mx-1 mt-2" style={getFontFamily()}>
+      <button onClick={() => changeMonthFromBottom(-1)} className="flex items-center gap-1 px-3 py-1.5 text-[#5D4037] font-bold text-sm hover:bg-white rounded-full transition-colors">
+        <ChevronLeft size={18} /> 上個月
+      </button>
+      <span className="text-stone-500 font-bold text-xs">{sortMode === 'billing-cycle' ? billingCycleRange.label : dateRangeStrings.range}</span>
+      <button onClick={() => changeMonthFromBottom(1)} className="flex items-center gap-1 px-3 py-1.5 text-[#5D4037] font-bold text-sm hover:bg-white rounded-full transition-colors">
+        下個月 <ChevronRight size={18} />
+      </button>
+    </div>
+  );
+
   return (
     <motion.div 
       initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
       className="flex flex-col h-full bg-[#FFF9E3]"
       style={getFontFamily()}
     >
+      <div ref={pageTopRef} />
       {/* Balance Section */}
       <div className="px-4 py-6">
         <div className="bg-white p-8 rounded-[40px] shadow-sm border-2 border-white flex justify-between items-center relative overflow-hidden">
@@ -1731,7 +1754,7 @@ export function AccountDetailView({ account, records, selectedDate, onBack, onEd
         <div className="flex-1 bg-white/80 backdrop-blur-sm rounded-[40px] shadow-sm border-2 border-white overflow-hidden flex flex-col">
           {account.type === 'credit' && effectiveClosingDay && sortMode !== 'billing-cycle' ? (
             creditCardStatements.length > 0 ? (
-              <div className="overflow-y-auto p-6 space-y-6">
+              <div ref={listScrollRef} className="overflow-y-auto p-6 space-y-6">
                 {creditCardStatements.map(stmt => (
                   <div key={stmt.key} className="space-y-3">
                     {/* Statement Header */}
@@ -1767,6 +1790,7 @@ export function AccountDetailView({ account, records, selectedDate, onBack, onEd
                     </div>
                   </div>
                 ))}
+                {bottomMonthSwitcher}
                 {/* Bottom Buffer inside scroll area */}
                 <div className="h-[40px] w-full" />
               </div>
@@ -1823,8 +1847,9 @@ export function AccountDetailView({ account, records, selectedDate, onBack, onEd
             )
           ) : (
             normalRecords.length > 0 ? (
-              <div className="overflow-y-auto p-6 space-y-4">
+              <div ref={listScrollRef} className="overflow-y-auto p-6 space-y-4">
                 {renderRecordList(normalRecords, '尚無明細紀錄')}
+                {bottomMonthSwitcher}
                 {/* Bottom Buffer inside scroll area */}
                 <div className="h-[40px] w-full" />
               </div>
