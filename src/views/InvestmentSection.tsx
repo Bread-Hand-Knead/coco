@@ -929,8 +929,7 @@ export function InvestmentSection({
     setDividendingStock(stock);
     setDividendAmount('');
     setDividendDate(new Date().toISOString().split('T')[0]);
-    const now = new Date();
-    setDividendTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+    setDividendTime(''); // 時間先不填：補記以前的股利常常只看得到日期
     setDividendAccount(stock.linkedAccount);
     setDividendNotes('');
   };
@@ -943,7 +942,7 @@ export function InvestmentSection({
       return;
     }
 
-    const cleanTime = formatTime24(dividendTime) || `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
+    const cleanTime = dividendTime ? (formatTime24(dividendTime) || undefined) : undefined; // 沒填就不記時間
 
     // Add transaction (income)
     onAddRecord({
@@ -2180,14 +2179,38 @@ export function InvestmentSection({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-black text-stone-500 px-1">入帳時間</label>
-                  <input 
-                    type="time"
-                    value={dividendTime}
-                    onChange={e => setDividendTime(e.target.value)}
-                    className="w-full p-4 bg-white border-2 border-stone-50 rounded-2xl font-bold text-sm text-[#5D4037] outline-none shadow-sm focus:border-[#FFD54F]"
-                    style={getFontFamily()}
-                  />
+                  <label className="text-xs font-black text-stone-500 px-1">入帳時間（可不填）</label>
+                  {dividendTime ? (
+                    <div className="relative">
+                      <input 
+                        type="time"
+                        value={dividendTime}
+                        onChange={e => setDividendTime(e.target.value)}
+                        className="w-full p-4 pr-10 bg-white border-2 border-stone-50 rounded-2xl font-bold text-sm text-[#5D4037] outline-none shadow-sm focus:border-[#FFD54F]"
+                        style={getFontFamily()}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setDividendTime('')}
+                        aria-label="不填時間"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-stone-100 text-stone-500 text-sm font-black flex items-center justify-center"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const now = new Date();
+                        setDividendTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+                      }}
+                      className="w-full p-4 bg-white border-2 border-dashed border-stone-200 rounded-2xl font-bold text-sm text-stone-400 shadow-sm"
+                      style={getFontFamily()}
+                    >
+                      ＋ 填時間
+                    </button>
+                  )}
                 </div>
               </div>
 
