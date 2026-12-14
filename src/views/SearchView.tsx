@@ -30,6 +30,7 @@ export function SearchView({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingRecord, setEditingRecord] = useState<Transaction | null>(null);
+  const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income' | 'transfer'>('all');
 
   const filteredRecords = useMemo(() => {
     if (!searchQuery.trim()) return [];
@@ -70,6 +71,14 @@ export function SearchView({
     });
   }, [records, searchQuery, accounts]);
 
+  // 支出／收入／轉帳切換
+  const shownRecords = useMemo(
+    () => (typeFilter === 'all' ? filteredRecords : filteredRecords.filter(r => r.type === typeFilter)),
+    [filteredRecords, typeFilter],
+  );
+  const countOf = (t: 'expense' | 'income' | 'transfer') => filteredRecords.filter(r => r.type === t).length;
+  const shownTotal = shownRecords.reduce((sum, r) => sum + Math.abs(r.amount || 0), 0);
+
   return (
     <motion.div 
       initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
@@ -98,8 +107,37 @@ export function SearchView({
           </div>
         ) : filteredRecords.length > 0 ? (
           <div className="space-y-4">
-            <div className="text-sm font-bold text-stone-500 px-1">找到 {filteredRecords.length} 筆符合的紀錄</div>
-            {filteredRecords.map((record, idx) => (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                ['all', `全部 ${filteredRecords.length}`, 'bg-[#5D4037] border-[#5D4037]'],
+                ['expense', `支出 ${countOf('expense')}`, 'bg-rose-500 border-rose-500'],
+                ['income', `收入 ${countOf('income')}`, 'bg-blue-500 border-blue-500'],
+                ['transfer', `轉帳 ${countOf('transfer')}`, 'bg-amber-600 border-amber-600'],
+              ] as const).map(([key, label, active]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTypeFilter(key)}
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-black transition-all border ${
+                    typeFilter === key ? `${active} text-white shadow-sm` : 'bg-white/80 border-stone-200 text-stone-500 hover:bg-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="text-sm font-bold text-stone-500 px-1">
+              找到 {shownRecords.length} 筆符合的紀錄
+              {typeFilter !== 'all' && shownRecords.length > 0 && (
+                <span className={`ml-2 font-black ${typeFilter === 'income' ? 'text-blue-600' : typeFilter === 'expense' ? 'text-rose-600' : 'text-amber-700'}`}>
+                  合計 ${shownTotal.toLocaleString()}
+                </span>
+              )}
+            </div>
+            {shownRecords.length === 0 && (
+              <div className="text-center py-8 text-stone-400 font-bold text-sm">這個分類沒有符合的紀錄</div>
+            )}
+            {shownRecords.map((record, idx) => (
               <div 
                 key={record.id} 
                 className="flex items-center gap-2 py-4 bg-white/60 backdrop-blur-sm rounded-[30px] px-4 shadow-sm border border-white hover:bg-white transition-colors group relative"
