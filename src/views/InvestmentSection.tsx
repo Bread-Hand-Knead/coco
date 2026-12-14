@@ -929,12 +929,22 @@ export function InvestmentSection({
     setBuyingStock(null);
   };
 
+  /** 同一檔股票在所有券商的持股加起來 */
+  const sameCodeTotalShares = (stock: Stock) => {
+    const keys = getStockMatchKeywords(stock.code);
+    const list = (Array.isArray(stocks) ? stocks : []).filter(st => !st.isDeleted && keys.some(k => (st.code || '').includes(k)));
+    const total = list.reduce((sum, st) => sum + (st.shares || 0), 0);
+    return total || stock.shares || 0;
+  };
+
   const handleOpenDividend = (stock: Stock) => {
     setEditingDividendRecord(null);
     setDividendingStock(stock);
     setDividendAmount('');
     setDividendPerUnit('');
-    setDividendShares(stock.shares ? String(stock.shares) : '');
+    // 股利照同一檔在所有券商的股數加起來算
+    const totalShares = sameCodeTotalShares(stock);
+    setDividendShares(totalShares ? String(totalShares) : '');
     setDividendDate(new Date().toISOString().split('T')[0]);
     setDividendTime(''); // 時間先不填：補記以前的股利常常只看得到日期
     setDividendAccount(stock.linkedAccount);
@@ -947,7 +957,7 @@ export function InvestmentSection({
     setDividendingStock(stock);
     setDividendAmount(String(Math.abs(r.amount || 0)));
     setDividendPerUnit(r.dividendPerUnit ? String(r.dividendPerUnit) : '');
-    setDividendShares(r.dividendShares ? String(r.dividendShares) : (stock.shares ? String(stock.shares) : ''));
+    setDividendShares(r.dividendShares ? String(r.dividendShares) : String(sameCodeTotalShares(stock) || ''));
     setDividendDate(r.date);
     setDividendTime(r.time || '');
     setDividendAccount(r.accountId || stock.linkedAccount);
@@ -2211,7 +2221,7 @@ export function InvestmentSection({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-black text-stone-500 px-1">持有股數</label>
+                  <label className="text-xs font-black text-stone-500 px-1">持有股數（所有券商加起來）</label>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -2563,13 +2573,11 @@ export function InvestmentSection({
 
                         // 2. 依指定券商進行嚴格隔離過濾 (元大證券僅看元大，國泰證券僅看國泰)
                         if (targetBrokerId) {
-                          // 這一檔只在一個券商有持股時，股利不管匯到哪個帳戶（例如 Richart）都算這一檔的
-                          const sameCodeHoldings = (Array.isArray(stocks) ? stocks : []).filter(st => !st.isDeleted && keywords.some(k => (st.code || '').includes(k)));
-                          const onlyOneBroker = new Set(sameCodeHoldings.map(st => resolveBrokerAccount(st.linkedAccount, accounts))).size <= 1;
                           rawTradeList = allSymbolMatches.filter(r => {
-                            // 股票頁記的股利有記住是哪一檔，直接算
+                            // 股票頁記的紀錄有記住是哪一檔，直接算
                             if ((r as any).stockId === selectedStockForDetail.id) return true;
-                            if (r.type === 'income' && onlyOneBroker) return true;
+                            // 股利是照「所有券商加起來的股數」一起發的，不分券商，每個券商的卡片都看得到
+                            if (r.type === 'income') return true;
                             const tradeBrokerId = (r as any).brokerAccountId || r.accountId || (r as any).brokerId;
                             const recordResolvedBroker = resolveBrokerAccount(r.accountId, accounts);
 
