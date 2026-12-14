@@ -985,6 +985,7 @@ export function InvestmentSection({
         time: cleanTime,
         postingDate: dividendDate,
         accountId: dividendAccount || old.accountId,
+        stockId: dividendingStock.id,
       };
       onUpdateRecord(old, updated);
       closeDividendModal();
@@ -1002,8 +1003,9 @@ export function InvestmentSection({
       time: cleanTime,
       postingDate: dividendDate,
       type: 'income',
-      // 只記在股票頁，不加進帳戶餘額（股票和帳戶分開記）；帳戶只用來看是哪個券商
+      // 只記在股票頁，不加進帳戶餘額（股票和帳戶分開記）；帳戶只是備註
       accountId: dividendAccount || dividendingStock.linkedAccount || '',
+      stockId: dividendingStock.id, // 記住是哪一檔，改帳戶也找得到
       stockOnly: true,
     });
 
@@ -2561,7 +2563,13 @@ export function InvestmentSection({
 
                         // 2. 依指定券商進行嚴格隔離過濾 (元大證券僅看元大，國泰證券僅看國泰)
                         if (targetBrokerId) {
+                          // 這一檔只在一個券商有持股時，股利不管匯到哪個帳戶（例如 Richart）都算這一檔的
+                          const sameCodeHoldings = (Array.isArray(stocks) ? stocks : []).filter(st => !st.isDeleted && keywords.some(k => (st.code || '').includes(k)));
+                          const onlyOneBroker = new Set(sameCodeHoldings.map(st => resolveBrokerAccount(st.linkedAccount, accounts))).size <= 1;
                           rawTradeList = allSymbolMatches.filter(r => {
+                            // 股票頁記的股利有記住是哪一檔，直接算
+                            if ((r as any).stockId === selectedStockForDetail.id) return true;
+                            if (r.type === 'income' && onlyOneBroker) return true;
                             const tradeBrokerId = (r as any).brokerAccountId || r.accountId || (r as any).brokerId;
                             const recordResolvedBroker = resolveBrokerAccount(r.accountId, accounts);
 
