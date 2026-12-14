@@ -318,6 +318,8 @@ export function InvestmentSection({
   });
   const [dividendAccount, setDividendAccount] = useState('');
   const [dividendNotes, setDividendNotes] = useState('');
+  // 正在修改的股利紀錄（從持股明細點鉛筆打開）；null 表示新增
+  const [editingDividendRecord, setEditingDividendRecord] = useState<Transaction | null>(null);
 
   // 自動校正歷史持股與現有資料之 linkedAccount 歸屬證券戶 (確保點數戶/銀行戶買入皆合併對齊同機構之證券戶)
   const calibratedStocks = useMemo(() => {
@@ -928,6 +930,7 @@ export function InvestmentSection({
   };
 
   const handleOpenDividend = (stock: Stock) => {
+    setEditingDividendRecord(null);
     setDividendingStock(stock);
     setDividendAmount('');
     setDividendPerUnit('');
@@ -937,6 +940,22 @@ export function InvestmentSection({
     setDividendAccount(stock.linkedAccount);
     setDividendNotes('');
   };
+
+  // 用股利視窗修改一筆已經記好的股利
+  const handleOpenEditDividend = (r: Transaction, stock: Stock) => {
+    setEditingDividendRecord(r);
+    setDividendingStock(stock);
+    setDividendAmount(String(Math.abs(r.amount || 0)));
+    setDividendPerUnit(r.dividendPerUnit ? String(r.dividendPerUnit) : '');
+    setDividendShares(r.dividendShares ? String(r.dividendShares) : (stock.shares ? String(stock.shares) : ''));
+    setDividendDate(r.date);
+    setDividendTime(r.time || '');
+    setDividendAccount(r.accountId || stock.linkedAccount);
+    // 備註：「[股利] 代號 股利入帳 (備註)」取出括號裡的備註
+    const m = (r.note || '').match(/股利入帳\s*\((.*)\)\s*$/);
+    setDividendNotes(m ? m[1] : '');
+  };
+  const closeDividendModal = () => { setDividendingStock(null); setEditingDividendRecord(null); };
 
   const handleDividendSubmit = () => {
     if (!dividendingStock) return;
@@ -950,6 +969,27 @@ export function InvestmentSection({
 
     const perUnit = parseFloat(dividendPerUnit) || 0;
     const shares = parseFloat(dividendShares) || 0;
+
+    if (editingDividendRecord) {
+      const old = editingDividendRecord;
+      const keepNote = /^\[股利\]/.test(old.note || '');
+      const updated: Transaction = {
+        ...old,
+        amount: divAmt,
+        dividendPerUnit: perUnit > 0 ? perUnit : undefined,
+        dividendShares: perUnit > 0 && shares > 0 ? shares : undefined,
+        note: keepNote
+          ? `[股利] ${dividendingStock.code} 股利入帳${dividendNotes.trim() ? ' (' + dividendNotes.trim() + ')' : ''}`
+          : old.note,
+        date: dividendDate,
+        time: cleanTime,
+        postingDate: dividendDate,
+        accountId: dividendAccount || old.accountId,
+      };
+      onUpdateRecord(old, updated);
+      closeDividendModal();
+      return;
+    }
 
     // Add transaction (income)
     onAddRecord({
@@ -967,7 +1007,7 @@ export function InvestmentSection({
       stockOnly: true,
     });
 
-    setDividendingStock(null);
+    closeDividendModal();
   };
 
   return (
@@ -2143,14 +2183,14 @@ export function InvestmentSection({
             <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-              onClick={() => setDividendingStock(null)}
+              onClick={closeDividendModal}
             />
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="bg-[#FFF9E3] w-full max-w-sm rounded-[40px] p-8 shadow-2xl relative z-10 border-2 border-white flex flex-col gap-4 max-h-[85vh] overflow-y-auto no-scrollbar"
               style={getFontFamily()}
             >
-              <h3 className="text-xl font-black text-[#5D4037] text-center">股利入帳</h3>
+              <h3 className="text-xl font-black text-[#5D4037] text-center">{editingDividendRecord ? '修改股利' : '股利入帳'}</h3>
               <p className="text-[#5D4037] text-sm font-bold text-center bg-stone-100/50 p-2.5 rounded-xl border border-stone-200/30">
                 持股對象：<span className="font-black text-[#E91E63]">{dividendingStock.code}</span>
               </p>
@@ -2291,7 +2331,7 @@ export function InvestmentSection({
 
               <div className="flex w-full gap-3 mt-4">
                 <button 
-                  onClick={() => setDividendingStock(null)}
+                  onClick={closeDividendModal}
                   className="flex-1 py-4 bg-stone-100 hover:bg-stone-200 text-[#5D4037] rounded-2xl font-bold transition-all text-sm"
                 >
                   取消
@@ -2300,9 +2340,24 @@ export function InvestmentSection({
                   onClick={handleDividendSubmit}
                   className="flex-1 py-4 bg-[#5D4037] text-white rounded-2xl font-black shadow-lg hover:bg-[#4E342E] transition-all text-sm"
                 >
-                  確認入帳
+                  {editingDividendRecord ? '儲存修改' : '確認入帳'}
                 </button>
               </div>
+              {editingDividendRecord && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!window.confirm(editingDividendRecord.stockOnly
+                      ? '刪除這筆股利？（會先放到垃圾桶）'
+                      : '這筆股利也在帳戶裡，刪除會連帳戶那筆一起刪（會先放到垃圾桶）。只想從股票明細拿掉的話，請按「移除」。確定刪除？')) return;
+                    onDeleteRecord(editingDividendRecord);
+                    closeDividendModal();
+                  }}
+                  className="w-full py-2 text-rose-500 font-bold text-sm"
+                >
+                  刪除這筆股利
+                </button>
+              )}
             </motion.div>
           </div>
         )}
@@ -2576,6 +2631,8 @@ export function InvestmentSection({
                             onClick={() => {
                               if (isBuyTransaction) {
                                 handleOpenEditBuyRecord(r, selectedStockForDetail);
+                              } else if (isIncome) {
+                                handleOpenEditDividend(r, selectedStockForDetail); // 股利用股利視窗改
                               } else {
                                 setEditingRecord(r);
                               }
@@ -2612,6 +2669,8 @@ export function InvestmentSection({
                                   e.stopPropagation();
                                   if (isBuyTransaction) {
                                     handleOpenEditBuyRecord(r, selectedStockForDetail);
+                                  } else if (isIncome) {
+                                    handleOpenEditDividend(r, selectedStockForDetail); // 股利用股利視窗改
                                   } else {
                                     setEditingRecord(r);
                                   }
