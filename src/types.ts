@@ -75,6 +75,8 @@ export interface Transaction {
   transferredDate?: string;
   /** 分次轉帳：先轉一部分、之後再轉剩下的。加起來付清時會自動填 transferredDate */
   transferPayments?: { date: string; amount: number }[];
+  /** 不要出現在股票明細（帳戶裡照常保留） */
+  hiddenFromStock?: boolean;
   isPrepay?: boolean;
   isCompleted?: boolean;
   isSettled?: boolean;
