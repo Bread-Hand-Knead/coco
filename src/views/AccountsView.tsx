@@ -20,6 +20,7 @@ export function AccountsView({
   currencyMode, 
   onCurrencyModeChange, 
   records,
+  allRecords,
   stocks,
   onSaveStock,
   onDeleteStock,
@@ -41,6 +42,8 @@ export function AccountsView({
   currencyMode: CurrencyMode,
   onCurrencyModeChange: (mode: CurrencyMode) => void,
   records: Transaction[],
+  /** 含「只記在股票頁」的股利，給投資頁用 */
+  allRecords?: Transaction[],
   stocks: Stock[],
   onSaveStock: (stock: Stock) => void,
   onDeleteStock: (stockId: string) => void,
@@ -246,7 +249,7 @@ export function AccountsView({
 
       {currencyMode === 'INVESTMENT' ? (
         <InvestmentSection 
-          records={records}
+          records={allRecords || records}
           accounts={accounts}
           stocks={stocks}
           onSaveStock={onSaveStock}

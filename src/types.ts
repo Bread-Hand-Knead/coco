@@ -77,6 +77,8 @@ export interface Transaction {
   transferPayments?: { date: string; amount: number }[];
   /** 不要出現在股票明細（帳戶裡照常保留） */
   hiddenFromStock?: boolean;
+  /** 只記在股票頁（例如股票頁按「股利/配息入帳」）：不算進帳戶餘額、收支、報表 */
+  stockOnly?: boolean;
   isPrepay?: boolean;
   isCompleted?: boolean;
   isSettled?: boolean;
