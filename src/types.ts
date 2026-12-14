@@ -79,6 +79,9 @@ export interface Transaction {
   hiddenFromStock?: boolean;
   /** 只記在股票頁（例如股票頁按「股利/配息入帳」）：不算進帳戶餘額、收支、報表 */
   stockOnly?: boolean;
+  /** 股利：每單位（每股）配多少錢、當時持有幾股 */
+  dividendPerUnit?: number;
+  dividendShares?: number;
   isPrepay?: boolean;
   isCompleted?: boolean;
   isSettled?: boolean;
