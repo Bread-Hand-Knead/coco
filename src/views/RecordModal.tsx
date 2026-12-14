@@ -1744,8 +1744,22 @@ ${categoriesString}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between px-2">
                         <span className="text-[18px] font-bold text-[#000000] uppercase">2. 目的帳戶 (錢往哪裡去)</span>
-                        <span className="text-[16px] font-bold text-[#000000] bg-[#FFD54F]/20 px-2 py-0.5 rounded-full">
-                          {currentToAccount?.currency}
+                        <span className="flex items-center gap-2">
+                          {selectedAccountId && toAccountId && (
+                            <button
+                              type="button"
+                              onClick={() => { const a = selectedAccountId; setSelectedAccountId(toAccountId); setToAccountId(a); }}
+                              className="px-3 py-1 bg-white border-2 border-[#FFD54F] rounded-full text-sm font-black text-[#5D4037] shadow-sm active:scale-95 transition-transform"
+                              title="轉出、轉入對調"
+                            >
+                              ⇅ 對調
+                            </button>
+                          )}
+                          {currentToAccount?.currency && (
+                            <span className="text-[16px] font-bold text-[#000000] bg-[#FFD54F]/20 px-2 py-0.5 rounded-full">
+                              {currentToAccount?.currency}
+                            </span>
+                          )}
                         </span>
                       </div>
                       {renderAccountSelector(
