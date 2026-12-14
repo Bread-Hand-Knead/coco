@@ -33,13 +33,34 @@ export function SearchView({
 
   const filteredRecords = useMemo(() => {
     if (!searchQuery.trim()) return [];
-    const query = searchQuery.toLowerCase();
-    const raw = records.filter(r => 
-      !r.isMergedChild && !r.parentId && !r.parentTransactionId && !r.isChildTransaction &&
-      ((r.note || '').toLowerCase().includes(query) || 
-      r.category.toLowerCase().includes(query) ||
-      r.amount.toString().includes(query))
-    );
+    // 全形轉半形、轉小寫、去掉空白，「００８７８」「00878」一樣找得到
+    const norm = (t: string) => t
+      .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/\u3000/g, ' ')
+      .toLowerCase();
+    // 關鍵字拆開：空白隔開的各算一個；數字和文字黏在一起的也拆開（「00878股利」→「00878」「股利」）
+    const tokens = norm(searchQuery)
+      .split(/\s+/)
+      .flatMap(t => t.match(/[0-9.,]+|[^0-9.,]+/g) || [])
+      .map(t => t.replace(/,/g, '').trim())
+      .filter(Boolean);
+    if (tokens.length === 0) return [];
+    const accName = new Map((Array.isArray(accounts) ? accounts : []).map(a => [a.id, a.name]));
+    const projName = new Map((Array.isArray(projects) ? projects : []).map(p => [p.id, p.name]));
+    // 每一筆能被搜尋的文字：備註、分類、金額、帳戶、專案、拆分品項
+    const haystack = (r: Transaction) => norm([
+      r.note, (r as any).remark, r.category,
+      String(Math.abs(r.amount || 0)), String(r.amount || 0),
+      accName.get(r.accountId), r.toAccountId ? accName.get(r.toAccountId) : '',
+      r.projectId ? projName.get(r.projectId) : '',
+      ...(r.subItems || []).flatMap(i => [i.name, i.category, String(i.amount ?? '')]),
+    ].filter(Boolean).join(' ')).replace(/,/g, '');
+    // 每個關鍵字都要出現（順序、中間隔多少字都沒關係）
+    const raw = records.filter(r => {
+      if (r.isMergedChild || r.parentId || r.parentTransactionId || r.isChildTransaction || r.isDeleted) return false;
+      const text = haystack(r);
+      return tokens.every(t => text.includes(t));
+    });
     const merged = getMergedRecords(raw, accounts);
     return merged.sort((a, b) => {
       const tsA = getTimestamp(a.date, a.time);
@@ -62,7 +83,7 @@ export function SearchView({
           <input 
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="搜尋關鍵字、金額或分類..."
+            placeholder="搜尋關鍵字、金額、分類、帳戶（可以打好幾個字，例如 00878 股利）"
             className="w-full pl-12 pr-4 py-4 bg-white border-2 border-white rounded-[25px] shadow-sm text-lg font-bold text-[#5D4037] outline-none focus:border-[#FFD54F] transition-all"
             style={getFontFamily()}
           />
