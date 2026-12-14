@@ -2224,7 +2224,7 @@ export function InvestmentSection({
                 const pu = parseFloat(dividendPerUnit) || 0;
                 const sh = parseFloat(dividendShares) || 0;
                 if (!(pu > 0 && sh > 0)) return null;
-                const expected = Math.floor(pu * sh + 1e-9);
+                const expected = Math.round(pu * sh + 1e-9); // 股利照四捨五入算（0.27 × 550 = 148.5 → 149）
                 const actual = parseFloat(dividendAmount) || 0;
                 const diff = actual > 0 ? expected - actual : 0;
                 return (
