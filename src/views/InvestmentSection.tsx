@@ -187,7 +187,7 @@ export function InvestmentSection({
 
     if (!isStockCostManualOverride) {
       if (sh > 0 && price > 0) {
-        setStockTotalCost((Math.round(sh * price) + fee).toString());
+        setStockTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
       } else {
         setStockTotalCost(fee > 0 ? fee.toString() : '');
       }
@@ -208,7 +208,7 @@ export function InvestmentSection({
     const sh = parseFloat(stockShares) || 0;
     const fee = parseFloat(stockFee) || 0;
     if (sh > 0 && price > 0) {
-      setStockTotalCost((Math.round(sh * price) + fee).toString());
+      setStockTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
     } else {
       setStockTotalCost(fee > 0 ? fee.toString() : '');
     }
@@ -222,7 +222,7 @@ export function InvestmentSection({
 
     if (!isStockCostManualOverride) {
       if (sh > 0 && price > 0) {
-        setStockTotalCost((Math.round(sh * price) + fee).toString());
+        setStockTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
       } else {
         setStockTotalCost(fee > 0 ? fee.toString() : '');
       }
@@ -263,7 +263,7 @@ export function InvestmentSection({
 
     if (!isBuyCostManualOverride) {
       if (sh > 0 && price > 0) {
-        setBuyTotalCost((Math.round(sh * price) + fee).toString());
+        setBuyTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
       } else {
         setBuyTotalCost(fee > 0 ? fee.toString() : '');
       }
@@ -277,7 +277,7 @@ export function InvestmentSection({
     const sh = parseFloat(buyShares) || 0;
     const fee = parseFloat(buyFee) || 0;
     if (sh > 0 && price > 0) {
-      setBuyTotalCost((Math.round(sh * price) + fee).toString());
+      setBuyTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
     } else {
       setBuyTotalCost(fee > 0 ? fee.toString() : '');
     }
@@ -291,7 +291,7 @@ export function InvestmentSection({
 
     if (!isBuyCostManualOverride) {
       if (sh > 0 && price > 0) {
-        setBuyTotalCost((Math.round(sh * price) + fee).toString());
+        setBuyTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
       } else {
         setBuyTotalCost(fee > 0 ? fee.toString() : '');
       }
@@ -600,7 +600,7 @@ export function InvestmentSection({
 
     const resolvedBrokerAccount = resolveBrokerAccount(stockLinkedAccount, accounts);
     const isNew = !editingStock;
-    const calculatedDefaultCost = Math.round(sharesNum * priceNum) + feeNum;
+    const calculatedDefaultCost = Math.floor(sharesNum * priceNum + 1e-9) + feeNum; // 台股成交金額小數點以下無條件捨去
     const inputCost = parseFloat(stockTotalCost) || calculatedDefaultCost;
     const cleanCode = stockCode.trim();
     const finalSettlementDate = (stockSettlementDate && stockSettlementDate.trim()) 
@@ -809,7 +809,7 @@ export function InvestmentSection({
       return;
     }
 
-    const calculatedDefaultCost = Math.round(bShares * bPrice) + bFee;
+    const calculatedDefaultCost = Math.floor(bShares * bPrice + 1e-9) + bFee; // 台股成交金額小數點以下無條件捨去
     const totalCost = parseFloat(buyTotalCost) || calculatedDefaultCost;
     const finalBuySettlementDate = (buySettlementDate && buySettlementDate.trim()) 
       ? buySettlementDate.trim() 
@@ -1723,7 +1723,7 @@ export function InvestmentSection({
                           const price = parseFloat(stockAvgPrice) || 0;
                           const fee = parseFloat(stockFee) || 0;
                           if (sh > 0 && price > 0) {
-                            setStockTotalCost((Math.round(sh * price) + fee).toString());
+                            setStockTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
                           }
                         }}
                         className="text-[10px] font-black text-amber-800 bg-amber-100 hover:bg-amber-200 px-1.5 py-0.5 rounded transition-all"
@@ -2117,7 +2117,7 @@ export function InvestmentSection({
                           const price = parseFloat(buyPrice) || 0;
                           const fee = parseFloat(buyFee) || 0;
                           if (sh > 0 && price > 0) {
-                            setBuyTotalCost((Math.round(sh * price) + fee).toString());
+                            setBuyTotalCost((Math.floor(sh * price + 1e-9) + fee).toString());
                           }
                         }}
                         className="text-[10px] font-black text-amber-800 bg-amber-100 hover:bg-amber-200 px-1.5 py-0.5 rounded transition-all shrink-0"
