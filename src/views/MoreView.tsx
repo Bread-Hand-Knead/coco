@@ -30,6 +30,9 @@ import { formatLocalDate } from '../lib/dateUtils';
 import { getLatestExchangeRate } from '../lib/recordUtils';
 import { calculateAccountBalance } from '../lib/accountUtils';
 
+/** 匯出 Excel 的日期寫成 YYYY/MM/DD */
+const slashDate = (d?: string) => (d ? d.replace(/-/g, '/') : '');
+
 export function MoreView({ 
   records, 
   accounts, 
@@ -1127,8 +1130,8 @@ export function MoreView({
         }
 
         foreignRows.push([
-          r.time ? `${r.date} ${r.time}` : r.date,
-          r.postingDate || (r.isPending ? '未入帳' : r.date),
+          r.time ? `${slashDate(r.date)} ${r.time}` : slashDate(r.date),
+          r.postingDate ? slashDate(r.postingDate) : (r.isPending ? '未入帳' : slashDate(r.date)),
           r.type === 'income' ? '收入' : (r.type === 'expense' ? '支出' : '轉帳'),
           catMain,
           catSub,
@@ -1142,13 +1145,13 @@ export function MoreView({
           destAccount,
           r.note || '',
           r.transferredDate ? '是' : '否',
-          r.transferredDate || '',
+          slashDate(r.transferredDate),
           r.id
         ]);
       } else {
         twdRows.push([
-          r.time ? `${r.date} ${r.time}` : r.date,
-          r.postingDate || (r.isPending ? '未入帳' : r.date),
+          r.time ? `${slashDate(r.date)} ${r.time}` : slashDate(r.date),
+          r.postingDate ? slashDate(r.postingDate) : (r.isPending ? '未入帳' : slashDate(r.date)),
           r.type === 'income' ? '收入' : (r.type === 'expense' ? '支出' : '轉帳'),
           catMain,
           catSub,
@@ -1159,7 +1162,7 @@ export function MoreView({
           destAccount,
           r.note || '',
           r.transferredDate ? '是' : '否',
-          r.transferredDate || '',
+          slashDate(r.transferredDate),
           r.id
         ]);
       }
