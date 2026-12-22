@@ -47,6 +47,9 @@ const normalizeCategoryName = (cat: string) =>
 /** 專案頁顯示用的紀錄：拆分明細只留屬於這個專案的品項時，帶著原本共有幾項 */
 type ProjectViewRecord = Transaction & { _projectPartial?: { total: number }; _projectTitle?: string };
 
+/** 匯出 Excel 的日期寫成 YYYY/MM/DD */
+const slashDate = (d?: string) => (d ? d.replace(/-/g, '/') : '');
+
 export function ProjectDetailView({ project, records, accounts, categories, projects, onBack, onUpdateRecord, onDeleteRecord, onAddRecord, onDuplicateRecord }: { 
   project: Project, 
   records: Transaction[], 
@@ -361,7 +364,7 @@ export function ProjectDetailView({ project, records, accounts, categories, proj
 
     [...list].reverse().forEach(r => { // 由舊到新
       const note = (r.note || r.remark || '').replace(/\[固定收支\]/g, '').trim();
-      const base = { date: r.date, time: r.time || '', type: typeStr(r.type), acc: accName(r.accountId), to: r.type === 'transfer' ? accName(r.toAccountId) : '' };
+      const base = { date: slashDate(r.date), time: r.time || '', type: typeStr(r.type), acc: accName(r.accountId), to: r.type === 'transfer' ? accName(r.toAccountId) : '' };
       if (r.subItems && r.subItems.length > 0) {
         r.subItems.filter(si => matchesProjectId(si.projectId, r.projectId)).forEach((si, i) => {
           const amt = si.amount || 0; // 折扣是負的，要扣掉
