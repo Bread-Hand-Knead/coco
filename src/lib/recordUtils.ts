@@ -373,6 +373,16 @@ export const getRecordPrepayAmount = (r: Transaction): number => {
 };
 
 export const getTransactionTitle = (record: Transaction): string => {
+  // 有拆分的明細：備註是自己改過的（不是自動產生的「XX 等 N 項明細」），標題就用備註第一行
+  const hasSplit = (record.subItems && record.subItems.length > 1) || (record.subTransactions && record.subTransactions.length > 1);
+  if (hasSplit) {
+    const noteFirstLine = (record.note || '').replace(/\[固定收支\]\s*/g, '').split(/\r?\n/).map(t => t.trim()).find(Boolean) || '';
+    const firstItemName = (record.subItems?.[0]?.name || record.subTransactions?.[0]?.note || '').trim();
+    const isAutoNote = !noteFirstLine
+      || /等\s*\d+\s*[項類]\s*明細/.test(noteFirstLine)
+      || noteFirstLine === firstItemName;
+    if (!isAutoNote) return noteFirstLine;
+  }
   if (record.subItems && record.subItems.length > 1) {
     const firstSubName = (record.subItems[0].name || '').replace(/\[固定收支\] /g, '').replace(/\[固定收支\]/g, '').trim() || '明細 1';
     return `【${firstSubName}】等 ${record.subItems.length} 類明細`;
