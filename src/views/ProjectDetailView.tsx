@@ -353,8 +353,13 @@ export function ProjectDetailView({ project, records, accounts, categories, proj
     const prjName = (id?: string) => (Array.isArray(projects) ? projects : []).find(p => p.id === id)?.name || project.name;
     const typeStr = (t: Transaction['type']) => (t === 'income' ? '收入' : t === 'transfer' ? '轉帳' : '支出');
 
-    const headers = ['日期', '時間', '類型', '分類', '子專案', '品項／備註', '金額', '手續費', '帳戶', '轉入帳戶', '代墊', '結清'];
+    const headers = ['日期', '時間', '類型', '主分類', '子分類', '子專案', '品項／備註', '金額', '手續費', '帳戶', '轉入帳戶', '代墊', '結清'];
     const rows: (string | number)[][] = [];
+    // 分類拆成主分類、子分類兩欄（「回饋 ＞ 點數回饋」→「回饋」「點數回饋」）
+    const splitCat = (c?: string): [string, string] => {
+      const parts = (c || '').split(/\s*[>＞]\s*/).map(t => t.trim()).filter(Boolean);
+      return [parts[0] || '', parts.slice(1).join(' > ')];
+    };
     let expense = 0, income = 0, prepay = 0;
     const tally = (type: Transaction['type'], amt: number, isPrepay: boolean) => {
       if (isPrepay) { prepay += amt; return; }
@@ -370,23 +375,23 @@ export function ProjectDetailView({ project, records, accounts, categories, proj
           const amt = si.amount || 0; // 折扣是負的，要扣掉
           const isPrepay = !!(r.isPrepay || si.isPrepay);
           tally(r.type, amt, isPrepay);
-          rows.push([base.date, base.time, base.type, si.category || r.category || '', prjName(si.projectId || r.projectId),
+          rows.push([base.date, base.time, base.type, ...splitCat(si.category || r.category), prjName(si.projectId || r.projectId),
             si.name || note, amt, i === 0 ? (r.fee || 0) : 0, base.acc, base.to, isPrepay ? '是' : '', r.isSettled ? '已結清' : '']);
         });
       } else {
         const amt = Math.abs(r.amount || 0);
         tally(r.type, amt, !!r.isPrepay);
-        rows.push([base.date, base.time, base.type, r.category || '', prjName(r.projectId),
+        rows.push([base.date, base.time, base.type, ...splitCat(r.category), prjName(r.projectId),
           note, amt, r.fee || 0, base.acc, base.to, r.isPrepay ? '是' : '', r.isSettled ? '已結清' : '']);
       }
     });
 
     const summary: (string | number)[][] = [
       [],
-      ['', '', '', '', '', '支出合計（不含代墊）', expense],
-      ['', '', '', '', '', '收入合計', income],
-      ['', '', '', '', '', '代墊合計', prepay],
-      ['', '', '', '', '', '結餘', income - expense],
+      ['', '', '', '', '', '', '支出合計（不含代墊）', expense],
+      ['', '', '', '', '', '', '收入合計', income],
+      ['', '', '', '', '', '', '代墊合計', prepay],
+      ['', '', '', '', '', '', '結餘', income - expense],
     ];
     const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows, ...summary]);
     sheet['!cols'] = [{ wch: 11 }, { wch: 6 }, { wch: 6 }, { wch: 14 }, { wch: 12 }, { wch: 28 }, { wch: 10 }, { wch: 7 }, { wch: 14 }, { wch: 14 }, { wch: 5 }, { wch: 7 }];
