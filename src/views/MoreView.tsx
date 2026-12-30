@@ -794,7 +794,7 @@ export function MoreView({
       importPreview.transactions.forEach(t => {
         if (t.type === 'transfer' || !t.category) return;
         
-        const parts = t.category.split(' > ').map(s => s.trim());
+        const parts = t.category.split(/\s*[>＞]\s*/).map(s => s.trim());
         const mainName = parts[0];
         const subName = parts[1];
         const type = t.type as 'income' | 'expense';
@@ -1083,10 +1083,11 @@ export function MoreView({
       const proj = (Array.isArray(projects) ? projects : []).find(p => p.id === r.projectId);
       let catMain = r.category;
       let catSub = '';
-      if (r.category && r.category.includes(' > ')) {
-        const parts = r.category.split(' > ');
-        catMain = parts[0];
-        catSub = parts[1];
+      // 分類可能寫成「回饋 ＞ 點數回饋」（全形）或「回饋 > 點數回饋」，兩種都拆成主分類、子分類
+      if (r.category && /[>＞]/.test(r.category)) {
+        const parts = r.category.split(/\s*[>＞]\s*/).map(t => t.trim()).filter(Boolean);
+        catMain = parts[0] || r.category;
+        catSub = parts.slice(1).join(' > ');
       } else {
         const catObj = (Array.isArray(categories) ? categories : []).find(c => c.name === r.category || c?.sub?.includes(r.category));
         if (catObj && catObj.sub.includes(r.category)) {
