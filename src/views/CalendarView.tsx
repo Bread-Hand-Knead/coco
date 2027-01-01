@@ -1,11 +1,20 @@
 import { getCategoryIcon, getFontFamily } from '../lib/financeUtils';
 import { useMemo, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
-import type { Account, Category, Transaction } from '../types';
+import { AnimatePresence, motion } from 'framer-motion';
+import type { Account, Category, Project, Transaction } from '../types';
+import { EditRecordModal } from './EditRecordModal';
 import { getMergedRecords, getTransactionTitle, getTransferCounterpartName, getTwdEquivalentText } from '../lib/recordUtils';
 
-export function CalendarView({ records, accounts, categories, onBack }: { records: Transaction[], accounts: Account[], categories: Category[], onBack: () => void }) {
+export function CalendarView({ records, accounts, categories, onBack, projects = [], onUpdateRecord, onDeleteRecord, onDuplicateRecord }: {
+  records: Transaction[], accounts: Account[], categories: Category[], onBack: () => void,
+  projects?: Project[],
+  onUpdateRecord?: (old: Transaction, updated: Transaction, ...args: any[]) => void,
+  onDeleteRecord?: (record: Transaction) => void,
+  onDuplicateRecord?: (record: Transaction) => void,
+}) {
+  // 點一筆明細打開編輯視窗
+  const [editingRecord, setEditingRecord] = useState<Transaction | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [viewDate, setViewDate] = useState(new Date()); // Current month being viewed
   
@@ -131,7 +140,8 @@ export function CalendarView({ records, accounts, categories, onBack }: { record
         {dayRecords.length > 0 ? dayRecords.map(record => (
           <div 
             key={record.id} 
-            className="flex items-center gap-4 py-4 border-b border-stone-50 last:border-0 group cursor-pointer hover:bg-stone-50/50 rounded-xl px-2 -mx-2 transition-colors"
+            onClick={() => { if (onUpdateRecord) setEditingRecord(record); }}
+            className="flex items-center gap-4 py-4 border-b border-stone-50 last:border-0 group cursor-pointer hover:bg-stone-50/50 active:bg-stone-100/60 rounded-xl px-2 -mx-2 transition-colors"
           >
             <div className="w-14 h-14 bg-[#FFFDF5] rounded-2xl flex-shrink-0 flex items-center justify-center text-2xl shadow-sm border border-white">
               {getCategoryIcon(record.category, record.type, categories)}
@@ -211,6 +221,31 @@ export function CalendarView({ records, accounts, categories, onBack }: { record
         {/* Bottom Buffer */}
         <div className="h-[40px] w-full" />
       </div>
+
+      <AnimatePresence>
+        {editingRecord && onUpdateRecord && (
+          <EditRecordModal 
+            record={editingRecord}
+            records={records}
+            accounts={accounts}
+            projects={projects}
+            categories={categories}
+            onClose={() => setEditingRecord(null)}
+            onSave={(updated, mergedIdsToDelete, restoredIds) => {
+              onUpdateRecord(editingRecord, updated, mergedIdsToDelete, restoredIds);
+              setEditingRecord(null);
+            }}
+            onDelete={() => {
+              onDeleteRecord?.(editingRecord);
+              setEditingRecord(null);
+            }}
+            onDuplicate={(rec) => {
+              setEditingRecord(null);
+              onDuplicateRecord?.(rec);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

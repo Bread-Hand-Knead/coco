@@ -2636,7 +2636,11 @@ export default function App() {
                 records={accountRecords} 
                 accounts={accounts}
                 categories={categories}
+                projects={projects}
                 onBack={() => setCurrentView('home')}
+                onUpdateRecord={handleUpdateRecord}
+                onDeleteRecord={handleDeleteRecord}
+                onDuplicateRecord={handleDuplicateTransaction}
               />
             )}
             {currentView === 'reports' && (
